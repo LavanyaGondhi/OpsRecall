@@ -1,0 +1,272 @@
+[
+  {
+    "id": "INC-001",
+    "service": "payment-service",
+    "severity": "P1",
+    "error_log": "ERROR: TimeoutError: could not acquire connection from pool within 30000ms",
+    "root_cause": "DB connection pool exhausted due to unclosed transactions during peak traffic",
+    "fix": "Increased max_connections in HikariCP from 20 to 50 and deployed hotfix to close idle connections.",
+    "tags": ["database", "timeout", "connection-pool"]
+  },
+  {
+    "id": "INC-002",
+    "service": "auth-service",
+    "severity": "P1",
+    "error_log": "ERROR: JWTDecodeError: Signature has expired for issuer https://auth.opsrecall.io",
+    "root_cause": "Clock skew of 4 minutes between auth nodes and API gateway caused premature token rejection",
+    "fix": "Enabled NTP sync across all EC2/Kubernetes nodes and added 60s leeway in JWT validation.",
+    "tags": ["auth", "jwt", "clock-skew"]
+  },
+  {
+    "id": "INC-003",
+    "service": "order-service",
+    "severity": "P1",
+    "error_log": "FATAL: OOMKilled - Container exceeded memory limit of 2048Mi",
+    "root_cause": "Unbounded in-memory caching of full order histories during batch export",
+    "fix": "Switched batch export to streaming pagination (chunk size 500) and bumped pod limit to 4096Mi.",
+    "tags": ["kubernetes", "oom", "memory"]
+  },
+  {
+    "id": "INC-004",
+    "service": "cache-cluster",
+    "severity": "P2",
+    "error_log": "ERROR: RedisConnectionError: OOM command not allowed when used memory > 'maxmemory'",
+    "root_cause": "Session keys were being written without TTL, filling Redis memory completely",
+    "fix": "Set default TTL of 24h on all session keys and changed eviction policy to allkeys-lru.",
+    "tags": ["redis", "cache", "oom"]
+  },
+  {
+    "id": "INC-005",
+    "service": "api-gateway",
+    "severity": "P1",
+    "error_log": "ERROR: SSLHandshakeException: certificate has expired for api.opsrecall.io",
+    "root_cause": "Cert-manager webhook failed silently, preventing Let's Encrypt auto-renewal",
+    "fix": "Restarted cert-manager pod, forced certificate renewal, and added 14-day expiry Prometheus alert.",
+    "tags": ["ssl", "tls", "certificate"]
+  },
+  {
+    "id": "INC-006",
+    "service": "notification-service",
+    "severity": "P2",
+    "error_log": "ERROR: 429 Too Many Requests from SendGrid API - quota exceeded",
+    "root_cause": "Retry loop without exponential backoff flooded SendGrid during a brief outage",
+    "fix": "Implemented exponential backoff with jitter and moved email sending to a rate-limited Celery queue.",
+    "tags": ["rate-limit", "api", "retry"]
+  },
+  {
+    "id": "INC-007",
+    "service": "search-service",
+    "severity": "P2",
+    "error_log": "ERROR: Elasticsearch cluster health is RED - unassigned shards",
+    "root_cause": "Node disk usage crossed 95% high-watermark threshold, blocking shard allocation",
+    "fix": "Deleted stale logs older than 30 days, expanded EBS volume by 100GB, and rerouted shards.",
+    "tags": ["elasticsearch", "disk-full", "shards"]
+  },
+  {
+    "id": "INC-008",
+    "service": "user-service",
+    "severity": "P2",
+    "error_log": "ERROR: OperationalError: deadlock detected on table user_profiles",
+    "root_cause": "Two concurrent workers updated user_profiles and user_settings in opposite lock order",
+    "fix": "Standardized transaction lock ordering across both workers and added deadlock retry logic.",
+    "tags": ["database", "deadlock", "postgres"]
+  },
+  {
+    "id": "INC-009",
+    "service": "billing-worker",
+    "severity": "P1",
+    "error_log": "ERROR: KafkaConsumerOffsetOutOfRange: Offset 4829103 is out of range for partition 2",
+    "root_cause": "Consumer stalled for 8 days, exceeding the 7-day Kafka topic retention window",
+    "fix": "Reset consumer group offset to latest, replayed missed invoices from DB snapshot, and raised retention to 14 days.",
+    "tags": ["kafka", "streaming", "offset"]
+  },
+  {
+    "id": "INC-010",
+    "service": "checkout-api",
+    "severity": "P1",
+    "error_log": "ERROR: 502 Bad Gateway - upstream prematurely closed connection while reading response header",
+    "root_cause": "Gunicorn worker timeout (30s) was shorter than the Nginx keepalive timeout (65s)",
+    "fix": "Increased Gunicorn timeout to 120s and aligned keepalive_timeout to 75s in Nginx.",
+    "tags": ["nginx", "gunicorn", "502"]
+  },
+  {
+    "id": "INC-011",
+    "service": "inventory-service",
+    "severity": "P2",
+    "error_log": "ERROR: DNS lookup failed for db-primary.internal: Temporary failure in name resolution",
+    "root_cause": "CoreDNS pods were throttled by CPU limits under high query volume",
+    "fix": "Increased CoreDNS replicas from 2 to 4, removed CPU limits, and enabled NodeLocal DNSCache.",
+    "tags": ["dns", "kubernetes", "coredns"]
+  },
+  {
+    "id": "INC-012",
+    "service": "analytics-etl",
+    "severity": "P3",
+    "error_log": "ERROR: S3 AccessDenied: User is not authorized to perform s3:PutObject on bucket prod-reports",
+    "root_cause": "IAM role trust policy was overwritten by an outdated Terraform module apply",
+    "fix": "Restored s3:PutObject permission in Terraform IAM policy and enabled drift detection.",
+    "tags": ["aws", "iam", "s3"]
+  },
+  {
+    "id": "INC-013",
+    "service": "payment-service",
+    "severity": "P1",
+    "error_log": "ERROR: StripeAPIError: Invalid idempotency key used for different request parameters",
+    "root_cause": "Frontend reused the same UUID on retry after user modified the cart amount",
+    "fix": "Changed idempotency key generation to hash cart_id + total_amount + timestamp window.",
+    "tags": ["stripe", "payment", "idempotency"]
+  },
+  {
+    "id": "INC-014",
+    "service": "recommendation-api",
+    "severity": "P2",
+    "error_log": "ERROR: CUDA out of memory. Tried to allocate 1.2 GiB on GPU 0",
+    "root_cause": "Batch inference size spiked after a config change set max_batch_size=128",
+    "fix": "Reverted max_batch_size to 32 and added dynamic batching with memory guards.",
+    "tags": ["gpu", "ml", "oom"]
+  },
+  {
+    "id": "INC-015",
+    "service": "frontend-web",
+    "severity": "P2",
+    "error_log": "ERROR: CORS policy blocked fetch to https://api.opsrecall.io/v2/orders",
+    "root_cause": "New staging/prod domain was missing from the API gateway allowed_origins list",
+    "fix": "Added the domain to CORS allowed_origins config and reloaded API gateway.",
+    "tags": ["cors", "frontend", "api-gateway"]
+  },
+  {
+    "id": "INC-016",
+    "service": "order-service",
+    "severity": "P1",
+    "error_log": "ERROR: PostgresError: remaining connection slots are reserved for non-replication superuser connections",
+    "root_cause": "Auto-scaled pods exceeded PostgreSQL max_connections=100 without a pooler",
+    "fix": "Deployed PgBouncer in transaction pooling mode in front of PostgreSQL.",
+    "tags": ["postgres", "database", "pgbouncer"]
+  },
+  {
+    "id": "INC-017",
+    "service": "media-processor",
+    "severity": "P2",
+    "error_log": "ERROR: DiskQuotaExceeded: No space left on device /tmp/uploads",
+    "root_cause": "Temporary video transcoding files were not deleted in the finally block on error",
+    "fix": "Wrapped temp file cleanup in a context manager and added a cron job to purge files >1h old.",
+    "tags": ["disk-full", "cleanup", "storage"]
+  },
+  {
+    "id": "INC-018",
+    "service": "auth-service",
+    "severity": "P1",
+    "error_log": "ERROR: CrashLoopBackOff - Missing required env var OAUTH_CLIENT_SECRET",
+    "root_cause": "Kubernetes secret key was renamed during vault migration without updating deployment YAML",
+    "fix": "Updated deployment manifest envFrom reference to match new Vault secret key name.",
+    "tags": ["kubernetes", "config", "secret"]
+  },
+  {
+    "id": "INC-019",
+    "service": "shipping-service",
+    "severity": "P2",
+    "error_log": "ERROR: ReadTimeoutError: HTTPSConnectionPool(host='carrier.example.com', port=443): Read timed out",
+    "root_cause": "External carrier API suffered latency spike and our service had no circuit breaker",
+    "fix": "Added circuit breaker (pybreaker) with 3s timeout and fallback to queued async rate lookup.",
+    "tags": ["timeout", "circuit-breaker", "third-party"]
+  },
+  {
+    "id": "INC-020",
+    "service": "search-service",
+    "severity": "P2",
+    "error_log": "ERROR: High p99 latency (>4500ms) on /api/v1/search after index update",
+    "root_cause": "Leading wildcard regex query bypassed inverted index and triggered full shard scans",
+    "fix": "Replaced leading wildcard with edge n-gram analyzer and reindexed products collection.",
+    "tags": ["latency", "search", "performance"]
+  },
+  {
+    "id": "INC-021",
+    "service": "webhook-dispatcher",
+    "severity": "P2",
+    "error_log": "ERROR: Celery WorkerLostError: Worker exited prematurely: signal 9 (SIGKILL)",
+    "root_cause": "Large JSON webhook payloads caused memory spike when deserializing 50 tasks in parallel",
+    "fix": "Reduced worker concurrency from 16 to 4 and enforced max payload size validation.",
+    "tags": ["celery", "sigkill", "memory"]
+  },
+  {
+    "id": "INC-022",
+    "service": "database-replica",
+    "severity": "P1",
+    "error_log": "ERROR: Replication lag exceeded 300s on read-replica-02",
+    "root_cause": "Heavy analytics JOIN query ran on primary and generated massive WAL logs",
+    "fix": "Cancelled long-running query, moved analytics jobs to a dedicated reporting replica.",
+    "tags": ["database", "replication-lag", "postgres"]
+  },
+  {
+    "id": "INC-023",
+    "service": "api-gateway",
+    "severity": "P1",
+    "error_log": "ERROR: 503 Service Unavailable - Envoy upstream connection termination",
+    "root_cause": "Target pods failed readiness probe because /health checked a slow downstream DB",
+    "fix": "Changed readiness probe to lightweight liveness check and kept deep checks in /health/deep.",
+    "tags": ["kubernetes", "healthcheck", "503"]
+  },
+  {
+    "id": "INC-024",
+    "service": "user-service",
+    "severity": "P2",
+    "error_log": "ERROR: UnicodeEncodeError: 'ascii' codec can't encode character in position 12",
+    "root_cause": "Docker container base image lacked UTF-8 locale when logging international usernames",
+    "fix": "Set ENV LANG=C.UTF-8 and LC_ALL=C.UTF-8 in Dockerfile and redeployed.",
+    "tags": ["encoding", "docker", "utf8"]
+  },
+  {
+    "id": "INC-025",
+    "service": "payment-service",
+    "severity": "P1",
+    "error_log": "ERROR: Database migration failed - ALTER TABLE locked payments table for >60s",
+    "root_cause": "Added a NOT NULL column with a volatile default directly in a blocking migration",
+    "fix": "Aborted migration, used expand-and-contract pattern (add nullable, backfill, then add constraint).",
+    "tags": ["migration", "database", "lock"]
+  },
+  {
+    "id": "INC-026",
+    "service": "cache-cluster",
+    "severity": "P2",
+    "error_log": "ERROR: Cache stampede detected - DB CPU spiked to 98% at top of the hour",
+    "root_cause": "All homepage product caches shared a synchronized 60-minute TTL and expired together",
+    "fix": "Added random jitter (±10 min) to cache TTLs and enabled mutex locking on cache rebuild.",
+    "tags": ["redis", "cache-stampede", "cpu"]
+  },
+  {
+    "id": "INC-027",
+    "service": "logging-agent",
+    "severity": "P3",
+    "error_log": "ERROR: Fluentd buffer overflow - chunk limit exceeded",
+    "root_cause": "Debug logging was accidentally left enabled in production payment-service",
+    "fix": "Switched LOG_LEVEL back to INFO in prod config and flushed stuck Fluentd buffer.",
+    "tags": ["logging", "fluentd", "config"]
+  },
+  {
+    "id": "INC-028",
+    "service": "order-service",
+    "severity": "P2",
+    "error_log": "ERROR: FileNotFoundError: [Errno 2] No such file or directory: '/app/certs/ca.pem'",
+    "root_cause": "Dockerfile COPY stage omitted the certs directory after multi-stage build refactor",
+    "fix": "Added COPY --from=builder /app/certs /app/certs to Dockerfile and rebuilt image.",
+    "tags": ["docker", "build", "certificates"]
+  },
+  {
+    "id": "INC-029",
+    "service": "billing-worker",
+    "severity": "P2",
+    "error_log": "ERROR: Decimal InvalidOperation - float rounding mismatch in tax calculation",
+    "root_cause": "Used Python float instead of Decimal for currency arithmetic",
+    "fix": "Refactored tax calculation to use decimal.Decimal with ROUND_HALF_UP.",
+    "tags": ["python", "billing", "precision"]
+  },
+  {
+    "id": "INC-030",
+    "service": "api-gateway",
+    "severity": "P1",
+    "error_log": "ERROR: Too many open files (OSError: [Errno 24])",
+    "root_cause": "OS ulimit -n was set to default 1024 on newly provisioned gateway nodes",
+    "fix": "Raised nofile ulimit to 65535 in /etc/security/limits.conf and restarted gateway service.",
+    "tags": ["linux", "ulimit", "file-descriptors"]
+  }
+]
