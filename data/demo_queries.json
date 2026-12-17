@@ -1,0 +1,26 @@
+[
+  {
+    "id": "DEMO-01",
+    "title": "Database Connection Pool Timeout",
+    "service": "payment-service",
+    "error_log": "ERROR: TimeoutError: could not acquire connection from pool within 30000ms on payment-service during peak checkout traffic"
+  },
+  {
+    "id": "DEMO-02",
+    "title": "Redis Out of Memory",
+    "service": "cache-cluster",
+    "error_log": "ERROR: RedisConnectionError: OOM command not allowed when used memory > 'maxmemory' while storing user session"
+  },
+  {
+    "id": "DEMO-03",
+    "title": "SSL Certificate Expiry",
+    "service": "api-gateway",
+    "error_log": "ERROR: SSLHandshakeException: certificate has expired for api.opsrecall.io, all client requests failing"
+  },
+  {
+    "id": "DEMO-04",
+    "title": "Kubernetes OOMKilled",
+    "service": "order-service",
+    "error_log": "FATAL: OOMKilled - Container order-service exceeded memory limit of 2048Mi during bulk order export"
+  }
+]
