@@ -24,6 +24,7 @@ flowchart LR
     F --> G[Groq LLM + Incident Context]
     G --> H[Targeted Root Cause & Fix]
     H --> I[Hindsight Retain - Save New Resolution]
+```
 
 ## Project Structure
 
