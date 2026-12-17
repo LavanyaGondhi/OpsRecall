@@ -57,8 +57,8 @@ pip install -r requirements.txt
 ### 3. Configure Environment Variables
 Create a `.env` file in the project root with your API keys:
 ```env
-GROQ_API_KEY=your_groq_api_key_here
-HINDSIGHT_API_KEY=your_hindsight_api_key_here
+GROQ_API_KEY=has to paste
+HINDSIGHT_API_KEY=hsk_b93bcccb16a7861af6c0c03c634f3d29_39490cebcc6ec51e
 ```
 
 ### 4. Run the App
