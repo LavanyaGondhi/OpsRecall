@@ -57,7 +57,7 @@ pip install -r requirements.txt
 ### 3. Configure Environment Variables
 Create a `.env` file in the project root with your API keys:
 ```env
-GROQ_API_KEY=has to paste
+GROQ_API_KEY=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
 HINDSIGHT_API_KEY=hsk_b93bcccb16a7861af6c0c03c634f3d29_39490cebcc6ec51e
 ```
 
