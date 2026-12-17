@@ -24,3 +24,55 @@ flowchart LR
     F --> G[Groq LLM + Incident Context]
     G --> H[Targeted Root Cause & Fix]
     H --> I[Hindsight Retain - Save New Resolution]
+
+## Project Structure
+
+```text
+opsrecall/
+├── data/
+│   ├── incidents.json       # 30 realistic production incident scenarios
+│   └── demo_queries.json    # 4 sample error logs for Before vs. After demos
+├── src/
+│   ├── memory.py            # Hindsight retain/recall integration
+│   └── agent.py             # Groq LLM diagnostic agent
+├── app.py                   # Streamlit web interface
+├── requirements.txt
+└── README.md
+```
+
+## Quick Start
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/LavanyaGondhi/OpsRecall.git
+cd OpsRecall
+```
+
+### 2. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment Variables
+Create a `.env` file in the project root with your API keys:
+```env
+GROQ_API_KEY=your_groq_api_key_here
+HINDSIGHT_API_KEY=your_hindsight_api_key_here
+```
+
+### 4. Run the App
+```bash
+streamlit run app.py
+```
+
+## Seed Data
+
+- **`data/incidents.json`**: 30 production incidents covering database connection pools, Redis OOM, SSL expiry, Kubernetes `OOMKilled`, Kafka offsets, DNS throttling, IAM permissions, and more.
+- **`data/demo_queries.json`**: 4 curated demo test cases (`DEMO-01` to `DEMO-04`) to showcase the Before vs. After memory comparison.
+
+## Tech Stack
+
+- **Agent Memory:** [Hindsight](https://github.com/vectorize-io/hindsight)
+- **LLM Inference:** Groq
+- **Frontend UI:** Streamlit
+- **Data:** JSON seed dataset
